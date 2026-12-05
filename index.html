@@ -29,6 +29,16 @@ const SUPABASE_URL='https://mebmebejiuimexekgver.supabase.co';
 const SUPABASE_KEY='sb_publishable_vLVYww4i1M5zpF0NRczfow_AfpkyMUs';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let listings=[];
+function getAnalyticsVisitorId(){
+ let id=localStorage.getItem('bg_analytics_visitor');
+ if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());localStorage.setItem('bg_analytics_visitor',id)}
+ return id;
+}
+const analyticsVisitorId=getAnalyticsVisitorId();
+function trackAnalytics(eventType,listingId=null){
+ db.rpc('track_site_analytics',{p_event_type:eventType,p_visitor_id:analyticsVisitorId,p_listing_id:listingId==null?null:String(listingId)}).then(({error})=>{if(error)console.warn('Analytics kaydedilemedi:',error.message)});
+}
+trackAnalytics('visitor');
 const money=v=>new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:0}).format(Number(v)||0);
 function render(items){
  const grid=document.getElementById('listingGrid');grid.innerHTML='';
@@ -42,6 +52,8 @@ function render(items){
  });
 }
 function openDetails(x){
+ const viewedKey='bg_listing_view_'+String(x.id);
+ if(!sessionStorage.getItem(viewedKey)){trackAnalytics('listing_view',x.id);sessionStorage.setItem(viewedKey,'1')}
  const modal=document.getElementById('detailModal'),main=document.getElementById('detailMain'),thumbs=document.getElementById('detailThumbs');
  main.innerHTML='';thumbs.innerHTML='';
  const mediaItems=[...(x.images||[]).map(url=>({url,type:'image'})),...(x.video_urls||[]).map(url=>({url,type:'video'}))];
